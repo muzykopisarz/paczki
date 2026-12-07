@@ -1,18 +1,107 @@
 <!doctype html><html lang="pl"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#19362d;font:15px Arial,sans-serif}.wrap{max-width:850px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}.sub,.muted{color:#66766f;font-size:12px}.panel,.card{background:white;border:1px solid #dfe7e2;border-radius:16px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px;color:#607269}input,select{width:100%;padding:12px;border:1px solid #d5dfd9;border-radius:10px;font-size:15px;background:white}button{border:0;border-radius:10px;padding:12px;background:#234d40;color:white;font-weight:bold;cursor:pointer}.light{background:#eaf0ec;color:#234d40}.lime{background:#d7f36b;color:#19362d}.full{grid-column:1/-1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:white;border:1px solid #dfe7e2;padding:12px;border-radius:12px}.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#66766f}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}.search{display:flex;gap:8px}.search input{flex:1}.badge{font-size:11px;background:#fff0d3;padding:6px 8px;border-radius:30px;white-space:nowrap}.done{background:#def3e4}.cardhead{display:flex;justify-content:space-between;gap:10px}.details{font-size:12px;color:#66766f;line-height:1.7;margin-top:7px;overflow-wrap:anywhere}.notice{padding:10px;border-radius:10px;margin:10px 0;background:#e1f5e7}.err{background:#ffe8e8;color:#8a2020}.warn{background:#fff4d6;color:#6b4a00}.hidden{display:none!important}.modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px}.box{background:white;border-radius:16px;padding:16px;width:min(500px,100%)}canvas{width:100%;height:170px;border:2px dashed #b9c8bf;border-radius:10px;touch-action:none;margin:10px 0}
-.scanrow{display:flex;gap:8px;margin-bottom:6px}.scanbtn{flex:1;display:block;text-align:center;margin:0;padding:16px;border:0;border-radius:12px;background:#d7f36b;color:#19362d;font:bold 16px Arial,sans-serif;cursor:pointer}.scanbtn.alt{flex:0 0 auto;background:#eaf0ec;color:#234d40;font-size:14px}.live{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}.vwrap{position:relative;flex:1;overflow:hidden}.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.aim{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b30;box-shadow:0 0 10px #ff3b30}.livebar{background:#111;color:#fff;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#liveHint{text-align:center;font-size:14px}.scanbtn.busy{opacity:.6;pointer-events:none}#scanStatus{font-size:13px;line-height:1.6}.ocrpre{white-space:pre-wrap;font-size:11px;background:#fff;border-radius:8px;padding:8px;max-height:220px;overflow:auto;color:#333}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{padding:7px 11px;font-size:13px;background:#eaf0ec;color:#234d40;border-radius:20px}
-@media(max-width:550px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.wrap{padding:11px}.panel{padding:13px}}
-</style></head><body><div class="wrap"><header><div><h1>SHED Parcel Desk</h1><div class="sub">Campus Living Warsaw · Rejestr paczek</div></div><button class="light" onclick="load(true)">↻ Odśwież</button></header><div id="msg" class="notice hidden" role="status" aria-live="polite"></div>
-<section id="login" class="panel"><h2>Dostęp pracownika</h2><label>PIN dostępu</label><input id="pin" type="password" placeholder="PIN od administratora"><div class="row"><button id="loginBtn" class="lime" onclick="login()">Otwórz rejestr</button></div><div id="loginError" class="notice err hidden" role="alert" style="white-space:pre-wrap"></div><p class="muted">Administrator musi zmienić przykładowy PIN w pliku Code.gs.</p></section>
-<main id="app" class="hidden"><div class="stats"><div class="stat"><b id="waiting">0</b><span>Oczekujące</span></div><div class="stat"><b id="today">0</b><span>Przyjęte dzisiaj</span></div><div class="stat"><b id="done">0</b><span>Wydane</span></div></div>
+:root{--ink:#14302a;--green:#1f4a3d;--green2:#2b5e4e;--lime:#d4f06a;--bg:#eef2ef;--card:#fff;--muted:#6b7c74;--line:#e1e8e3;--soft:#f5f8f6;--r:16px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.top{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;box-shadow:0 2px 12px #0002}
+.top .in{max-width:860px;margin:auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:36px;height:36px;border-radius:10px;background:var(--lime);color:var(--green);display:grid;place-items:center;font-weight:900;font-size:18px}
+.brand b{display:block;font-size:17px;letter-spacing:.2px}.brand span{display:block;font-size:11px;opacity:.7}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;font-size:18px;cursor:pointer}
+.wrap{max-width:860px;margin:auto;padding:14px 16px 40px}
+h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.muted,.sub{color:var(--muted);font-size:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0;box-shadow:0 1px 2px #0000000a}
+label{display:block;font-size:12px;font-weight:600;margin:0 0 6px;color:var(--muted)}
+input,select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink);outline:none;transition:border-color .15s}
+input:focus,select:focus{border-color:var(--green2)}
+button{border:0;border-radius:12px;padding:13px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55}
+.light{background:var(--soft);color:var(--green);border:1px solid var(--line)}.lime{background:var(--lime);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}
+.full{grid-column:1/-1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* statystyki */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);padding:12px 14px;border-radius:14px}
+.stat b{font-size:26px;display:block;line-height:1.1}.stat span{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.stat.hl{background:var(--lime);border-color:var(--lime)}.stat.hl span{color:var(--green)}
+/* skaner */
+.scanrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}
+.scanbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:18px;border:0;border-radius:14px;background:var(--green);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px #1f4a3d40}
+.scanbtn .ic{width:30px;height:30px;border-radius:8px;background:var(--lime);color:var(--green);display:grid;place-items:center;font-size:16px}
+.scanbtn.alt{background:var(--soft);color:var(--green);border:1px solid var(--line);box-shadow:none;font-size:14px;padding:18px 16px}
+.scanbtn.busy{opacity:.6;pointer-events:none}
+.hint{font-size:12px;color:var(--muted);margin-bottom:4px}
+.notice{padding:10px 12px;border-radius:12px;margin:10px 0;background:#e3f5e8;font-size:14px}
+.err{background:#ffe8e8;color:#8a2020}.warn{background:#fff4d6;color:#6b4a00}.hidden{display:none!important}
+#scanStatus{font-size:13px;line-height:1.6}
+.ocrpre{white-space:pre-wrap;font-size:11px;background:#fff;border-radius:8px;padding:8px;max-height:220px;overflow:auto;color:#333}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{padding:7px 12px;font-size:13px;background:var(--soft);color:var(--green);border:1px solid var(--line);border-radius:20px;font-weight:600}
+/* kurierzy */
+.carriers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.carriers button{display:flex;align-items:center;gap:6px;justify-content:center;padding:10px 4px;background:#fff;color:var(--ink);border:1.5px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.carriers button.on{border-color:var(--green);background:var(--green);color:#fff}
+.dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:var(--c,#999)}
+.digits{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;letter-spacing:6px;text-align:center;font-weight:700}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;margin:0;color:var(--ink);font-size:14px;font-weight:600}
+.switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;padding:0;border:0;border-radius:20px;background:#d4ddd8;position:relative;cursor:pointer;flex:0 0 auto;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px #0003}
+.switch input:checked{background:var(--green2)}.switch input:checked::after{left:21px}
+.save{width:100%;padding:16px;font-size:16px}.savebar{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.save.next{background:var(--green)}
+.regh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.regh h2{margin:0}.givescan{padding:10px 14px;background:var(--green);font-size:14px}
+.badge.old{background:#ffe1dc;color:#a3261a}
+.others{background:#fff8e6;border:1px solid #f3dfa8;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.oth{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--ink);font-weight:600;font-size:14px}.oth input{width:20px;height:20px;flex:0 0 auto}
+/* rejestr */
+.search{display:flex;gap:8px;align-items:center}.search input{flex:1;padding-left:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%236b7c74' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 13px 50% no-repeat}
+.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;margin:10px 0 4px}
+.seg button{flex:1;padding:9px 6px;background:transparent;color:var(--muted);font-size:13px;border-radius:9px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0000001a}
+.card{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.card.isdone{background:var(--soft);opacity:.8}
+.num{min-width:64px;padding:8px 6px;border-radius:10px;background:var(--soft);border:1px solid var(--line);text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:18px;letter-spacing:1px}
+.num small{display:block;font-family:inherit;font-size:9px;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.card .nm{font-weight:700;font-size:15px}.meta{font-size:12px;color:var(--muted);line-height:1.6;margin-top:2px;overflow-wrap:anywhere}
+.cm{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink)}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:#9a4d00;background:#ffedd5;padding:2px 7px;border-radius:6px;margin-bottom:3px}
+.badge{font-size:11px;font-weight:700;background:#fff0d3;color:#7a5300;padding:5px 9px;border-radius:30px;white-space:nowrap}.badge.done{background:#def3e4;color:#1f6b3a}
+.card .give{grid-column:1/-1;margin-top:2px;padding:11px}
+.more{width:100%;margin-top:6px}
+/* modal + live */
+.modal{position:fixed;inset:0;z-index:40;background:#0b1a16b3;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.box{background:#fff;border-radius:20px;padding:18px;width:min(520px,100%)}
+canvas{width:100%;height:170px;border:2px dashed #b9c8bf;border-radius:12px;touch-action:none;margin:8px 0;background:var(--soft)}
+.live{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.vwrap{position:relative;flex:1;overflow:hidden}.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aim{position:absolute;left:8%;right:8%;top:32%;bottom:32%;border-radius:18px;box-shadow:0 0 0 100vmax #0007}
+.aim::before{content:"";position:absolute;inset:0;border-radius:18px;border:3px solid var(--lime);-webkit-mask:linear-gradient(#000 0 0) top/100% 22% no-repeat,linear-gradient(#000 0 0) bottom/100% 22% no-repeat;mask:linear-gradient(#000 0 0) top/100% 22% no-repeat,linear-gradient(#000 0 0) bottom/100% 22% no-repeat}
+.aim::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:sweep 1.6s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateY(-38px)}to{transform:translateY(38px)}}
+.livebar{background:#0e1412;color:#fff;padding:14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#liveHint{text-align:center;font-size:14px;font-weight:600}
+.admin{text-align:center;margin-top:18px}.admin button{background:none;color:var(--muted);font-weight:600;font-size:12px;padding:6px;text-decoration:underline}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{padding:12px 12px 40px}.panel{padding:14px}.carriers{grid-template-columns:repeat(4,1fr)}.carriers button{font-size:12px}}
+</style></head><body><div class="top"><div class="in"><div class="brand"><div class="logo">S</div><div><b>Parcel Desk</b><span>SHED Campus Living Warsaw</span></div></div><button class="iconbtn" title="Odśwież" onclick="load(true)">↻</button></div></div>
+<div class="wrap"><div id="msg" class="notice hidden" role="status" aria-live="polite"></div>
+<section id="login" class="panel" style="max-width:420px;margin:40px auto"><h2>🔒 Dostęp pracownika</h2><label>PIN dostępu</label><input id="pin" type="password" placeholder="PIN od administratora"><div class="row"><button id="loginBtn" class="lime" onclick="login()">Otwórz rejestr</button></div><div id="loginError" class="notice err hidden" role="alert" style="white-space:pre-wrap"></div><p class="muted">Administrator musi zmienić przykładowy PIN w pliku Code.gs.</p></section>
+<main id="app" class="hidden">
+<div class="stats"><div class="stat hl"><b id="waiting">0</b><span>Oczekujące</span></div><div class="stat"><b id="today">0</b><span>Dziś przyjęte</span></div><div class="stat"><b id="done">0</b><span>Wydane</span></div></div>
 <section class="panel"><h2>＋ Przyjmij przesyłkę</h2>
-<div class="scanrow"><button type="button" id="liveBtn" class="scanbtn" onclick="openLive()">▦ Skanuj kod</button><label for="photo" id="scanBtn" class="scanbtn alt">📷 Zdjęcie etykiety</label></div><input id="photo" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanLabel(this)">
-<div class="muted">„Skanuj kod”: wyceluj w kod kreskowy, zapiszczy i sam odczyta nazwisko. „Zdjęcie etykiety”: gdy kamera na żywo nie działa. Skaner USB: kliknij w pole numeru paczki i zeskanuj.</div>
+<div class="scanrow"><button type="button" id="liveBtn" class="scanbtn" onclick="openLive('add')"><span class="ic">▦</span>Skanuj kod</button><label for="photo" id="scanBtn" class="scanbtn alt">📷 Zdjęcie</label></div><input id="photo" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanLabel(this)">
+<div class="hint">Wyceluj w kod kreskowy. Po piknięciu przytrzymaj chwilę, żeby odczytało nazwisko.</div>
 <div id="scanStatus" class="notice hidden"></div>
-<div class="grid" style="margin-top:12px"><div class="full"><label>Imię i nazwisko *</label><input id="name" placeholder="Jan Kowalski"><div id="nameSugg" class="chips"></div></div><div><label>Kurier *</label><select id="carrier"><option value="">Wybierz kuriera</option><option>InPost</option><option>DPD</option><option>DHL</option><option>GLS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>Poczta Polska</option><option>Orlen Paczka</option><option>Inny</option></select></div><div><label>4 cyfry nr paczki (opcjonalnie)</label><input id="tracking" type="text" inputmode="numeric" autocomplete="off" maxlength="60" placeholder="np. 1234 lub zeskanuj" oninput="onTrackingInput()" onkeydown="onTrackingKey(event)"></div><div class="full"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="isLetter" style="width:auto"> To jest list / koperta</label></div><div class="full row"><button class="lime" id="addBtn" onclick="addParcel()">Zapisz</button></div></div></section>
-<section class="panel"><h2>📦 Rejestr</h2><div class="search"><input id="q" placeholder="Szukaj nazwiska, pokoju, trackingu…" oninput="scheduleRender()"><select id="filter" onchange="resetAndRender()" style="max-width:140px"><option value="waiting" selected>Oczekujące</option><option value="all">Wszystkie</option><option value="done">Wydane</option></select></div><div id="list"></div></section><section class="panel"><h2>Linki administratora</h2><button class="light" onclick="adminLinks()">Pokaż arkusz i folder podpisów</button><div id="links" class="muted" style="overflow-wrap:anywhere;margin-top:8px"></div></section></main></div>
+<div class="grid" style="margin-top:14px">
+<div class="full"><label>Imię i nazwisko *</label><input id="name" placeholder="Jan Kowalski" autocomplete="off"><div id="nameSugg" class="chips"></div></div>
+<div class="full"><label>Kurier *</label><div id="carrierChips" class="carriers"></div><select id="carrier" class="hidden"><option value="">Wybierz kuriera</option><option>InPost</option><option>DPD</option><option>DHL</option><option>GLS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>Poczta Polska</option><option>Orlen Paczka</option><option>Inny</option></select></div>
+<div><label>4 ostatnie cyfry nr paczki</label><input id="tracking" class="digits" type="text" inputmode="numeric" autocomplete="off" maxlength="60" placeholder="····" oninput="onTrackingInput()" onkeydown="onTrackingKey(event)"></div>
+<div style="display:flex;align-items:flex-end"><label class="switch" style="width:100%">✉ List / koperta<input type="checkbox" id="isLetter"></label></div>
+<div class="full savebar"><button class="lime save" id="addBtn" onclick="addParcel(false)">Zapisz</button><button class="save next" id="addNextBtn" onclick="addParcel(true)">Zapisz i skanuj następną ▦</button></div>
+</div></section>
+<section class="panel"><div class="regh"><h2>📦 Rejestr</h2><button class="givescan" onclick="openLive('give')">▦ Wydaj skanem</button></div><div class="search"><input id="q" placeholder="Szukaj: nazwisko, 4 cyfry, kurier…" oninput="scheduleRender()"></div>
+<div class="seg" id="filterSeg"><button data-f="waiting" class="on">Oczekujące</button><button data-f="all">Wszystkie</button><button data-f="done">Wydane</button></div><select id="filter" class="hidden"><option value="waiting" selected>Oczekujące</option><option value="all">Wszystkie</option><option value="done">Wydane</option></select>
+<div id="list"></div></section>
+<div class="admin"><button onclick="adminLinks()">Linki administratora (arkusz i podpisy)</button><div id="links" class="muted" style="overflow-wrap:anywhere;margin-top:6px"></div></div>
+</main></div>
 <div id="live" class="live hidden"><div class="vwrap"><video id="liveVideo" playsinline muted autoplay></video><div class="aim"></div></div><div class="livebar"><div id="liveHint"></div><div class="row"><button id="torchBtn" class="light hidden" onclick="toggleTorch()">🔦 Latarka</button><button class="lime" onclick="closeLive()">Zamknij</button></div></div></div>
-<div id="modal" class="modal hidden"><div class="box"><h2>Potwierdź odbiór</h2><p id="who" class="muted"></p><label>Imię odbierającego (opcjonalnie)</label><input id="receiver" placeholder="Imię i nazwisko"><p class="muted">Podpisz palcem poniżej.</p><canvas id="sig"></canvas><div class="row"><button class="light" onclick="clearSig()">Wyczyść</button><button class="lime" id="saveCollectBtn" onclick="saveCollect()">Zapisz odbiór</button><button class="light" onclick="closeModal()">Anuluj</button></div></div></div>
+<div id="modal" class="modal hidden"><div class="box"><h2>✍️ Potwierdź odbiór</h2><p id="who" class="muted"></p><label>Imię odbierającego (opcjonalnie)</label><input id="receiver" placeholder="Imię i nazwisko"><p class="muted" style="margin:10px 0 0">Podpisz palcem poniżej.</p><div id="others"></div><canvas id="sig"></canvas><div class="row"><button class="light" onclick="clearSig()">Wyczyść</button><button class="light" onclick="closeModal()">Anuluj</button><button class="lime" id="saveCollectBtn" onclick="saveCollect()">Zapisz odbiór</button></div></div></div>
 <script>
 // Tylko dla wersji hostowanej poza Google (GitHub Pages): wklej adres wdrożenia kończący się na /exec.
 // W Apps Script zostaw puste — tam działa normalnie google.script.run.
@@ -73,25 +162,37 @@ function load(force=false){
 }
 function v(id){return document.getElementById(id).value.trim()}
 function clearScanUi(){document.getElementById('scanStatus').classList.add('hidden');document.getElementById('nameSugg').innerHTML='';}
-function addParcel(){
+let dupKey='';
+function addParcel(next){
   const d={name:v('name'),carrier:v('carrier'),tracking:v('tracking'),isLetter:document.getElementById('isLetter').checked};
   if(!d.name)return msg('Wpisz imię i nazwisko.',true);
   if(!d.carrier)return msg('Wybierz kuriera.',true);
   if(d.tracking&&!/^\d{4}$/.test(d.tracking))return msg('Numer paczki musi mieć dokładnie 4 cyfry (lub zostaw pole puste).',true);
-  const btn=document.getElementById('addBtn');btn.disabled=true;btn.textContent='Zapisywanie…';
+  // Ta sama paczka zeskanowana drugi raz? Ostrzeż raz, drugie kliknięcie zapisuje mimo to.
+  if(d.tracking){
+    const key=d.carrier+'|'+d.tracking;
+    const dup=ITEMS.find(x=>x.status!=='Odebrana'&&x.tracking===d.tracking&&x.carrier===d.carrier);
+    if(dup&&dupKey!==key){dupKey=key;return msg('⚠ Ta paczka chyba już jest w rejestrze: '+dup.name+' · '+dup.carrier+' …'+dup.tracking+' ('+dup.received+'). Kliknij Zapisz jeszcze raz, jeśli to inna paczka.',true);}
+  }
+  dupKey='';
+  const btns=[document.getElementById('addBtn'),document.getElementById('addNextBtn')];
+  btns.forEach(b=>b.disabled=true);document.getElementById('addBtn').textContent='Zapisywanie…';
   google.script.run.withSuccessHandler(r=>{
     document.getElementById('name').value='';document.getElementById('carrier').value='';document.getElementById('tracking').value='';
-    document.getElementById('isLetter').checked=false;btn.disabled=false;btn.textContent='Zapisz';
+    document.getElementById('isLetter').checked=false;
+    btns.forEach(b=>b.disabled=false);document.getElementById('addBtn').textContent='Zapisz';
     clearScanUi();
     if(r.ver)VER=r.ver;
     if(r.item){ITEMS.unshift(prepItem(r.item));render();}else{load(true);}
-    msg((d.isLetter?'List / koperta zapisana':'Przesyłka zapisana')+' · ID '+r.id);
-  }).withFailureHandler(e=>{btn.disabled=false;btn.textContent='Zapisz';msg(e.message||String(e),true)}).add(d,PIN);
+    msg((d.isLetter?'List / koperta zapisana':'Przesyłka zapisana')+' · '+d.name+(d.tracking?' · …'+d.tracking:''));
+    if(next)openLive('add');
+  }).withFailureHandler(e=>{btns.forEach(b=>b.disabled=false);document.getElementById('addBtn').textContent='Zapisz';msg(e.message||String(e),true)}).add(d,PIN);
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function scheduleRender(){if(renderTimer)clearTimeout(renderTimer);renderTimer=setTimeout(resetAndRender,150);}
 function resetAndRender(){shownLimit=PAGE_SIZE;render();}
 function showMore(){shownLimit+=PAGE_SIZE;render();}
+function waitDays(x){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.received||'');if(!m)return 0;const d=new Date(+m[1],m[2]-1,+m[3]),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((t-d)/86400000));}
 function render(){
   const q=v('q').toLowerCase(),f=document.getElementById('filter').value,today=new Date().toLocaleDateString('en-CA');
   let waitCount=0,doneCount=0,todayCount=0;
@@ -110,36 +211,40 @@ function render(){
   document.getElementById('today').textContent=todayCount;
   const listEl=document.getElementById('list');
   if(!matched.length){
-    listEl.innerHTML='<p class="muted" style="text-align:center;padding:20px">Brak pasujących paczek.</p>';
+    listEl.innerHTML='<p class="muted" style="text-align:center;padding:24px">Brak pasujących paczek 📭</p>';
     return;
   }
   const visible=matched.slice(0,shownLimit);
-  let html=visible.map(x=>`<div class="card"><div class="cardhead"><div><b>${esc(x.name)}</b><div class="details">${x.isLetter?'<b style="color:#b45309;font-size:13px">✉ LIST / KOPERTA</b><br>':''}Pokój: ${esc(x.room||'—')} · ${esc(x.carrier||'Kurier nieznany')}<br>ID: ${esc(x.id)}${x.tracking?'<br>Nr paczki: '+esc(x.tracking):''}<br>Przyjęto: ${esc(x.received)} ${x.by?'· '+esc(x.by):''}${x.notes?'<br>Uwagi: '+esc(x.notes):''}${x.status==='Odebrana'?'<br>Odebrano: '+esc(x.collected)+' '+esc(x.collectedBy):''}</div></div><span class="badge ${x.status==='Odebrana'?'done':''}">${esc(x.status)}</span></div>${x.status!=='Odebrana'?`<div class="row"><button onclick="openCollect('${esc(x.id)}')">Potwierdź odbiór + podpis</button></div>`:''}</div>`).join('');
+  let html=visible.map(x=>{const dn=x.status==='Odebrana';return `<div class="card${dn?' isdone':''}"><div class="num"><small>nr</small>${esc(x.tracking||'—')}</div><div><div>${x.isLetter?'<span class="tag">✉ LIST</span> ':''}<span class="nm">${esc(x.name)}</span></div><div class="meta"><span class="cm"><i class="dot" style="--c:${carrierColor(x.carrier)}"></i>${esc(x.carrier||'Kurier ?')}</span> · ${esc(x.received)}${x.room?' · pok. '+esc(x.room):''}${x.notes?'<br>Uwagi: '+esc(x.notes):''}${dn?'<br>Wydano: '+esc(x.collected)+' '+esc(x.collectedBy):''}<br><span style="opacity:.7">ID ${esc(x.id)}</span></div></div>${dn?'<span class="badge done">Wydana</span>':(()=>{const w=waitDays(x);return `<span class="badge ${w>=7?'old':''}">${w===0?'Dziś':w===1?'Czeka 1 dzień':'Czeka '+w+' dni'}</span>`})()}${dn?'':`<button class="give" onclick="openCollect('${esc(x.id)}')">Wydaj paczkę + podpis</button>`}</div>`}).join('');
   if(matched.length>shownLimit){
     const left=matched.length-shownLimit;
-    html+=`<div class="row"><button class="light" onclick="showMore()">Pokaż więcej (pozostało ${left})</button></div>`;
+    html+=`<button class="light more" onclick="showMore()">Pokaż więcej (pozostało ${left})</button>`;
   }
   listEl.innerHTML=html;
 }
-function openCollect(id){current=ITEMS.find(x=>x.id===id);document.getElementById('who').textContent=current.name+' · pokój '+(current.room||'—');document.getElementById('receiver').value='';document.getElementById('modal').classList.remove('hidden');setTimeout(initCanvas,50)}
+function openCollect(id){current=ITEMS.find(x=>x.id===id);if(!current)return;document.getElementById('who').textContent=current.name+' · '+current.carrier+(current.tracking?' …'+current.tracking:'');
+  const key=normName(current.name),others=ITEMS.filter(x=>x!==current&&x.status!=='Odebrana'&&normName(x.name)===key);
+  document.getElementById('others').innerHTML=others.length?'<div class="others"><b>Ta osoba ma jeszcze '+others.length+(others.length===1?' przesyłkę':' przesyłki')+':</b>'+others.map(o=>`<label class="oth"><input type="checkbox" value="${esc(o.id)}" checked> ${o.isLetter?'✉ ':''}${esc(o.carrier)} ${o.tracking?'…'+esc(o.tracking):''} <span class="muted">${esc(o.received)}</span></label>`).join('')+'<div class="muted">Zaznaczone wydasz razem, jednym podpisem.</div></div>':'';document.getElementById('receiver').value='';document.getElementById('modal').classList.remove('hidden');setTimeout(initCanvas,50)}
 function initCanvas(){let c=document.getElementById('sig'),r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.5);c.width=Math.round(r.width*d);c.height=Math.round(170*d);ctx=c.getContext('2d');ctx.scale(d,d);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.strokeStyle='#19362d';ink=false;function p(e){let b=c.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}}c.onpointerdown=e=>{draw=true;ink=true;c.setPointerCapture(e.pointerId);let a=p(e);ctx.beginPath();ctx.moveTo(a.x,a.y)};c.onpointermove=e=>{if(draw){let a=p(e);ctx.lineTo(a.x,a.y);ctx.stroke()}};c.onpointerup=c.onpointercancel=()=>draw=false}
 function clearSig(){let c=document.getElementById('sig');ctx.clearRect(0,0,c.width,c.height);ink=false}
 function closeModal(){document.getElementById('modal').classList.add('hidden');current=null}
-function saveCollect(){
+async function saveCollect(){
   if(!ink)return msg('Podpis jest wymagany.',true);
   const btn=document.getElementById('saveCollectBtn');btn.disabled=true;btn.textContent='Zapisywanie…';
-  const item=current;
-  const payload={id:item.id,by:v('receiver'),signature:document.getElementById('sig').toDataURL('image/png')};
-  google.script.run.withSuccessHandler(r=>{
-    btn.disabled=false;btn.textContent='Zapisz odbiór';
-    if(r&&r.ver)VER=r.ver;
-    item.status='Odebrana';
-    item.collected=(r&&r.collected)||'';
-    item.collectedBy=(r&&r.collectedBy)||payload.by;
-    closeModal();render();msg('Odbiór zapisany razem z podpisem.');
-  }).withFailureHandler(e=>{
-    btn.disabled=false;btn.textContent='Zapisz odbiór';msg(e.message||String(e),true);
-  }).collect(payload,PIN);
+  const first=current,by=v('receiver'),signature=document.getElementById('sig').toDataURL('image/png');
+  const extra=[...document.querySelectorAll('#others input:checked')].map(i=>ITEMS.find(x=>x.id===i.value)).filter(Boolean);
+  const todo=[first,...extra];let ok=0;
+  try{
+    for(const item of todo){
+      btn.textContent='Zapisywanie '+(ok+1)+'/'+todo.length+'…';
+      const r=await gs('collect',{id:item.id,by,signature},PIN);
+      if(r&&r.ver)VER=r.ver;
+      item.status='Odebrana';item.collected=(r&&r.collected)||'';item.collectedBy=(r&&r.collectedBy)||by;ok++;
+    }
+    closeModal();render();msg(ok>1?'Wydano '+ok+' przesyłki, jednym podpisem.':'Odbiór zapisany razem z podpisem.');
+  }catch(e){
+    render();msg((ok?'Wydano '+ok+' z '+todo.length+'. ':'')+(e&&e.message||String(e)),true);
+  }finally{btn.disabled=false;btn.textContent='Zapisz odbiór';}
 }
 function adminLinks(){google.script.run.withSuccessHandler(d=>document.getElementById('links').innerHTML='Arkusz: <a target="_blank" href="'+esc(d.sheet)+'">otwórz</a><br>Podpisy: <a target="_blank" href="'+esc(d.folder)+'">folder Drive</a>').withFailureHandler(e=>msg(e.message||String(e),true)).links(PIN)}
 
@@ -381,7 +486,7 @@ async function runScan(codesPromise,ocrData){
 }
 
 /* ---------- Skaner na żywo (jak u kurierów): ciągły podgląd tylnej kamery ---------- */
-let LIVE=null,AUDIO=null;
+let LIVE=null,AUDIO=null,LIVE_MODE='add';
 const LIVE_FORMATS=['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','qr_code','data_matrix','pdf417','aztec'];
 function setLiveHint(t){document.getElementById('liveHint').textContent=t;}
 function liveFail(t){setStatus('⚠ '+esc(t)+'<br>Użyj przycisku <b>Zdjęcie etykiety</b>: działa zawsze.','warn');}
@@ -389,8 +494,9 @@ function beep(){
   try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
   try{if(!AUDIO)return;const o=AUDIO.createOscillator(),g=AUDIO.createGain();o.frequency.value=1800;g.gain.value=0.15;o.connect(g);g.connect(AUDIO.destination);o.start();o.stop(AUDIO.currentTime+0.09);}catch(e){}
 }
-async function openLive(){
+async function openLive(mode){
   if(LIVE||scanning)return;
+  LIVE_MODE=mode==='give'?'give':'add';
   try{AUDIO=AUDIO||new (window.AudioContext||window.webkitAudioContext)();AUDIO.resume();}catch(e){}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return liveFail('Ta przeglądarka nie daje podglądu kamery na żywo.');
   const ov=document.getElementById('live');ov.classList.remove('hidden');
@@ -428,7 +534,7 @@ async function openLive(){
     }
   }catch(e){closeLive();return liveFail('Nie udało się uruchomić czytnika kodów: '+(e&&e.message||e));}
   if(L.stop)return;
-  setLiveHint('Wyceluj czerwoną linię w kod kreskowy');
+  setLiveHint(LIVE_MODE==='give'?'WYDAWANIE: zeskanuj kod z paczki':'Wyceluj w kod kreskowy');
   liveLoop();
 }
 async function liveLoop(){
@@ -466,6 +572,7 @@ function handleLiveCodes(codes){
 }
 async function finishLive(raw,p){
   const L=LIVE;L.stop=true;beep();
+  if(LIVE_MODE==='give'){closeLive();return giveByCode(p);}
   setLiveHint('✔ Kod złapany. Nie ruszaj: robię zdjęcie etykiety…');
   let ocrData=null;
   try{
@@ -488,6 +595,17 @@ async function finishLive(raw,p){
   document.getElementById('tracking').value=last4(p.track);
   setStatus('✔ Kod: '+(p.carrier?'<b>'+esc(p.carrier)+'</b> · ':'')+'…<b>'+esc(last4(p.track))+'</b><br>⏳ Czytam nazwisko z etykiety…');
   runScan(Promise.resolve([raw]),ocrData);
+}
+function giveByCode(p){
+  const t=last4(p.track);
+  let hits=ITEMS.filter(x=>x.status!=='Odebrana'&&x.tracking===t);
+  if(hits.length>1&&p.carrier){const c=hits.filter(x=>x.carrier===p.carrier);if(c.length)hits=c;}
+  if(hits.length===1)return openCollect(hits[0].id);
+  document.getElementById('q').value=t;
+  setFilter('waiting');
+  if(!hits.length)msg('Brak oczekującej paczki z numerem …'+t+(p.carrier?' ('+p.carrier+')':'')+'.',true);
+  else msg('Kilka paczek z numerem …'+t+': wybierz właściwą z listy.');
+  document.getElementById('list').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function closeLive(){
   const L=LIVE;LIVE=null;
@@ -516,6 +634,22 @@ function onTrackingInput(){if(trackTimer)clearTimeout(trackTimer);trackTimer=set
 function onTrackingKey(e){if(e.key==='Enter'){e.preventDefault();if(trackTimer)clearTimeout(trackTimer);applyTrackingScan();}}
 /* ===================== /skaner ===================== */
 
+
+/* ===================== UI: kafelki kurierów i filtr ===================== */
+const CARRIER_COLORS={'InPost':'#ffcd00','DPD':'#dc0032','DHL':'#d40511','GLS':'#061ab1','UPS':'#5a3a1b','FedEx':'#4d148c','Amazon':'#ff9900','Poczta Polska':'#e30613','Orlen Paczka':'#c8102e','Inny':'#9aa5a0'};
+function carrierColor(c){return CARRIER_COLORS[c]||'#9aa5a0';}
+(function(){
+  const sel=document.getElementById('carrier'),box=document.getElementById('carrierChips');
+  const names=[...sel.options].map(o=>o.value).filter(Boolean);
+  box.innerHTML=names.map(n=>`<button type="button" data-c="${esc(n)}"><i class="dot" style="--c:${carrierColor(n)}"></i>${esc(n==='Poczta Polska'?'Poczta':n==='Orlen Paczka'?'Orlen':n)}</button>`).join('');
+  const sync=()=>box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===sel.value));
+  const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+  Object.defineProperty(sel,'value',{get(){return d.get.call(this)},set(v){d.set.call(this,v);sync();},configurable:true});
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel.value=sel.value===b.dataset.c?'':b.dataset.c;});
+  const fsel=document.getElementById('filter'),seg=document.getElementById('filterSeg');
+  window.setFilter=f=>{fsel.value=f;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.f===f));resetAndRender();};
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setFilter(b.dataset.f);});
+})();
 document.getElementById('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&LIVE)closeLive();if(!document.hidden&&PIN&&!current)load(false);});
 </script></body></html>
