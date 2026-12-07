@@ -1,6 +1,6 @@
 <!doctype html><html lang="pl"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#19362d;font:15px Arial,sans-serif}.wrap{max-width:850px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}.sub,.muted{color:#66766f;font-size:12px}.panel,.card{background:white;border:1px solid #dfe7e2;border-radius:16px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px;color:#607269}input,select{width:100%;padding:12px;border:1px solid #d5dfd9;border-radius:10px;font-size:15px;background:white}button{border:0;border-radius:10px;padding:12px;background:#234d40;color:white;font-weight:bold;cursor:pointer}.light{background:#eaf0ec;color:#234d40}.lime{background:#d7f36b;color:#19362d}.full{grid-column:1/-1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:white;border:1px solid #dfe7e2;padding:12px;border-radius:12px}.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#66766f}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}.search{display:flex;gap:8px}.search input{flex:1}.badge{font-size:11px;background:#fff0d3;padding:6px 8px;border-radius:30px;white-space:nowrap}.done{background:#def3e4}.cardhead{display:flex;justify-content:space-between;gap:10px}.details{font-size:12px;color:#66766f;line-height:1.7;margin-top:7px;overflow-wrap:anywhere}.notice{padding:10px;border-radius:10px;margin:10px 0;background:#e1f5e7}.err{background:#ffe8e8;color:#8a2020}.warn{background:#fff4d6;color:#6b4a00}.hidden{display:none!important}.modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px}.box{background:white;border-radius:16px;padding:16px;width:min(500px,100%)}canvas{width:100%;height:170px;border:2px dashed #b9c8bf;border-radius:10px;touch-action:none;margin:10px 0}
-.scanrow{display:flex;gap:8px;margin-bottom:6px}.scanbtn{flex:1;display:block;text-align:center;margin:0;padding:16px;border:0;border-radius:12px;background:#d7f36b;color:#19362d;font:bold 16px Arial,sans-serif;cursor:pointer}.scanbtn.alt{flex:0 0 auto;background:#eaf0ec;color:#234d40;font-size:14px}.live{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}.vwrap{position:relative;flex:1;overflow:hidden}.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.aim{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b30;box-shadow:0 0 10px #ff3b30}.livebar{background:#111;color:#fff;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#liveHint{text-align:center;font-size:14px}.scanbtn.busy{opacity:.6;pointer-events:none}#scanStatus{font-size:13px;line-height:1.6}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{padding:7px 11px;font-size:13px;background:#eaf0ec;color:#234d40;border-radius:20px}
+.scanrow{display:flex;gap:8px;margin-bottom:6px}.scanbtn{flex:1;display:block;text-align:center;margin:0;padding:16px;border:0;border-radius:12px;background:#d7f36b;color:#19362d;font:bold 16px Arial,sans-serif;cursor:pointer}.scanbtn.alt{flex:0 0 auto;background:#eaf0ec;color:#234d40;font-size:14px}.live{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}.vwrap{position:relative;flex:1;overflow:hidden}.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.aim{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b30;box-shadow:0 0 10px #ff3b30}.livebar{background:#111;color:#fff;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#liveHint{text-align:center;font-size:14px}.scanbtn.busy{opacity:.6;pointer-events:none}#scanStatus{font-size:13px;line-height:1.6}.ocrpre{white-space:pre-wrap;font-size:11px;background:#fff;border-radius:8px;padding:8px;max-height:220px;overflow:auto;color:#333}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{padding:7px 11px;font-size:13px;background:#eaf0ec;color:#234d40;border-radius:20px}
 @media(max-width:550px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.wrap{padding:11px}.panel{padding:13px}}
 </style></head><body><div class="wrap"><header><div><h1>SHED Parcel Desk</h1><div class="sub">Campus Living Warsaw · Rejestr paczek</div></div><button class="light" onclick="load(true)">↻ Odśwież</button></header><div id="msg" class="notice hidden" role="status" aria-live="polite"></div>
 <section id="login" class="panel"><h2>Dostęp pracownika</h2><label>PIN dostępu</label><input id="pin" type="password" placeholder="PIN od administratora"><div class="row"><button id="loginBtn" class="lime" onclick="login()">Otwórz rejestr</button></div><div id="loginError" class="notice err hidden" role="alert" style="white-space:pre-wrap"></div><p class="muted">Administrator musi zmienić przykładowy PIN w pliku Code.gs.</p></section>
@@ -248,7 +248,12 @@ function guessNameFromText(raw){
     if(isName(inline))return titleCase(inline);
     for(let j=i+1;j<Math.min(lines.length,i+4);j++)if(isName(lines[j]))return titleCase(clean(lines[j]));
   }
-  return '';
+  let found='';
+  for(let i=0;i<lines.length;i++){
+    if(!/\b\d{2}\s?-\s?\d{3}\b/.test(lines[i]))continue;
+    for(let j=i-1;j>=Math.max(0,i-4);j--)if(isName(lines[j])){found=titleCase(clean(lines[j]));break;}
+  }
+  return found;
 }
 function titleCase(s){return s.toLowerCase().replace(/(^|[\s\-])(\S)/g,(m,a,b)=>a+b.toUpperCase());}
 // Składa wynik: kody kreskowe + tekst OCR + lista znanych osób.
@@ -363,6 +368,7 @@ async function runScan(codesPromise,ocrData){
     else if(r.name){warn=true;L.push('⚠ Odbiorca: <b>'+esc(r.name)+'</b>: nowa osoba, sprawdź pisownię.');}
     else{warn=true;L.push('⚠ Nie znalazłem nazwiska: wpisz ręcznie.');}
     if(ocr.status==='rejected')L.push('<span class="muted">OCR: '+esc(ocr.reason&&ocr.reason.message||ocr.reason)+'</span>');
+    else L.push('<a href="#" onclick="document.getElementById(\'ocrText\').classList.toggle(\'hidden\');return false">Pokaż odczytany tekst</a><pre id="ocrText" class="hidden ocrpre">'+esc(text.trim()||'(OCR nie odczytał żadnego tekstu: zdjęcie jest pewnie nieostre albo za ciemne)')+'</pre>');
     setStatus(L.join('<br>'),warn?'warn':'');
     const alt=r.suggestions.filter(s=>s.name!==r.name);
     if(alt.length&&!r.nameSure)document.getElementById('nameSugg').innerHTML=alt.map(s=>`<button type="button" onclick="pickName(this.dataset.n)" data-n="${esc(s.name)}">${esc(s.name)}</button>`).join('');
@@ -458,13 +464,24 @@ function handleLiveCodes(codes){
   if(parsed.length)setLiveHint('Widzę kod… trzymaj chwilę');
   return false;
 }
-function finishLive(raw,p){
-  const L=LIVE;beep();
-  // Klatka z kamery idzie do OCR po nazwisko.
-  const v=L.video,sc=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
-  c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  const ocrData=c.toDataURL('image/jpeg',0.85);
+async function finishLive(raw,p){
+  const L=LIVE;L.stop=true;beep();
+  setLiveHint('✔ Kod złapany. Nie ruszaj: robię zdjęcie etykiety…');
+  let ocrData=null;
+  try{
+    if(window.ImageCapture){
+      const blob=await Promise.race([new ImageCapture(L.track).takePhoto(),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),2500))]);
+      const img=await loadImg(blob);
+      ocrData=toCanvas(img,2400,false).toDataURL('image/jpeg',0.88);
+      URL.revokeObjectURL(img.src);
+    }
+  }catch(e){}
+  if(!ocrData){
+    const v=L.video,sc=Math.min(1,2400/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+    c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    ocrData=c.toDataURL('image/jpeg',0.88);
+  }
   closeLive();
   document.getElementById('name').value='';
   document.getElementById('carrier').value=p.carrier||'';
