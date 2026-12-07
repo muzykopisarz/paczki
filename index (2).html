@@ -1,0 +1,504 @@
+<!doctype html><html lang="pl"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#19362d;font:15px Arial,sans-serif}.wrap{max-width:850px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}.sub,.muted{color:#66766f;font-size:12px}.panel,.card{background:white;border:1px solid #dfe7e2;border-radius:16px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px;color:#607269}input,select{width:100%;padding:12px;border:1px solid #d5dfd9;border-radius:10px;font-size:15px;background:white}button{border:0;border-radius:10px;padding:12px;background:#234d40;color:white;font-weight:bold;cursor:pointer}.light{background:#eaf0ec;color:#234d40}.lime{background:#d7f36b;color:#19362d}.full{grid-column:1/-1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:white;border:1px solid #dfe7e2;padding:12px;border-radius:12px}.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:#66766f}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}.search{display:flex;gap:8px}.search input{flex:1}.badge{font-size:11px;background:#fff0d3;padding:6px 8px;border-radius:30px;white-space:nowrap}.done{background:#def3e4}.cardhead{display:flex;justify-content:space-between;gap:10px}.details{font-size:12px;color:#66766f;line-height:1.7;margin-top:7px;overflow-wrap:anywhere}.notice{padding:10px;border-radius:10px;margin:10px 0;background:#e1f5e7}.err{background:#ffe8e8;color:#8a2020}.warn{background:#fff4d6;color:#6b4a00}.hidden{display:none!important}.modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px}.box{background:white;border-radius:16px;padding:16px;width:min(500px,100%)}canvas{width:100%;height:170px;border:2px dashed #b9c8bf;border-radius:10px;touch-action:none;margin:10px 0}
+.scanrow{display:flex;gap:8px;margin-bottom:6px}.scanbtn{flex:1;display:block;text-align:center;margin:0;padding:16px;border:0;border-radius:12px;background:#d7f36b;color:#19362d;font:bold 16px Arial,sans-serif;cursor:pointer}.scanbtn.alt{flex:0 0 auto;background:#eaf0ec;color:#234d40;font-size:14px}.live{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}.vwrap{position:relative;flex:1;overflow:hidden}.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.aim{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#ff3b30;box-shadow:0 0 10px #ff3b30}.livebar{background:#111;color:#fff;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#liveHint{text-align:center;font-size:14px}.scanbtn.busy{opacity:.6;pointer-events:none}#scanStatus{font-size:13px;line-height:1.6}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{padding:7px 11px;font-size:13px;background:#eaf0ec;color:#234d40;border-radius:20px}
+@media(max-width:550px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.wrap{padding:11px}.panel{padding:13px}}
+</style></head><body><div class="wrap"><header><div><h1>SHED Parcel Desk</h1><div class="sub">Campus Living Warsaw · Rejestr paczek</div></div><button class="light" onclick="load(true)">↻ Odśwież</button></header><div id="msg" class="notice hidden" role="status" aria-live="polite"></div>
+<section id="login" class="panel"><h2>Dostęp pracownika</h2><label>PIN dostępu</label><input id="pin" type="password" placeholder="PIN od administratora"><div class="row"><button id="loginBtn" class="lime" onclick="login()">Otwórz rejestr</button></div><div id="loginError" class="notice err hidden" role="alert" style="white-space:pre-wrap"></div><p class="muted">Administrator musi zmienić przykładowy PIN w pliku Code.gs.</p></section>
+<main id="app" class="hidden"><div class="stats"><div class="stat"><b id="waiting">0</b><span>Oczekujące</span></div><div class="stat"><b id="today">0</b><span>Przyjęte dzisiaj</span></div><div class="stat"><b id="done">0</b><span>Wydane</span></div></div>
+<section class="panel"><h2>＋ Przyjmij przesyłkę</h2>
+<div class="scanrow"><button type="button" id="liveBtn" class="scanbtn" onclick="openLive()">▦ Skanuj kod</button><label for="photo" id="scanBtn" class="scanbtn alt">📷 Zdjęcie etykiety</label></div><input id="photo" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanLabel(this)">
+<div class="muted">„Skanuj kod”: wyceluj w kod kreskowy, zapiszczy i sam odczyta nazwisko. „Zdjęcie etykiety”: gdy kamera na żywo nie działa. Skaner USB: kliknij w pole numeru paczki i zeskanuj.</div>
+<div id="scanStatus" class="notice hidden"></div>
+<div class="grid" style="margin-top:12px"><div class="full"><label>Imię i nazwisko *</label><input id="name" placeholder="Jan Kowalski"><div id="nameSugg" class="chips"></div></div><div><label>Kurier *</label><select id="carrier"><option value="">Wybierz kuriera</option><option>InPost</option><option>DPD</option><option>DHL</option><option>GLS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>Poczta Polska</option><option>Orlen Paczka</option><option>Inny</option></select></div><div><label>4 cyfry nr paczki (opcjonalnie)</label><input id="tracking" type="text" inputmode="numeric" autocomplete="off" maxlength="60" placeholder="np. 1234 lub zeskanuj" oninput="onTrackingInput()" onkeydown="onTrackingKey(event)"></div><div class="full"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="isLetter" style="width:auto"> To jest list / koperta</label></div><div class="full row"><button class="lime" id="addBtn" onclick="addParcel()">Zapisz</button></div></div></section>
+<section class="panel"><h2>📦 Rejestr</h2><div class="search"><input id="q" placeholder="Szukaj nazwiska, pokoju, trackingu…" oninput="scheduleRender()"><select id="filter" onchange="resetAndRender()" style="max-width:140px"><option value="waiting" selected>Oczekujące</option><option value="all">Wszystkie</option><option value="done">Wydane</option></select></div><div id="list"></div></section><section class="panel"><h2>Linki administratora</h2><button class="light" onclick="adminLinks()">Pokaż arkusz i folder podpisów</button><div id="links" class="muted" style="overflow-wrap:anywhere;margin-top:8px"></div></section></main></div>
+<div id="live" class="live hidden"><div class="vwrap"><video id="liveVideo" playsinline muted autoplay></video><div class="aim"></div></div><div class="livebar"><div id="liveHint"></div><div class="row"><button id="torchBtn" class="light hidden" onclick="toggleTorch()">🔦 Latarka</button><button class="lime" onclick="closeLive()">Zamknij</button></div></div></div>
+<div id="modal" class="modal hidden"><div class="box"><h2>Potwierdź odbiór</h2><p id="who" class="muted"></p><label>Imię odbierającego (opcjonalnie)</label><input id="receiver" placeholder="Imię i nazwisko"><p class="muted">Podpisz palcem poniżej.</p><canvas id="sig"></canvas><div class="row"><button class="light" onclick="clearSig()">Wyczyść</button><button class="lime" id="saveCollectBtn" onclick="saveCollect()">Zapisz odbiór</button><button class="light" onclick="closeModal()">Anuluj</button></div></div></div>
+<script>
+// Tylko dla wersji hostowanej poza Google (GitHub Pages): wklej adres wdrożenia kończący się na /exec.
+// W Apps Script zostaw puste — tam działa normalnie google.script.run.
+const API_URL='https://script.google.com/macros/s/AKfycbyO6kv1wY9eWQOdiHhrW6KiYZg6Ex69e_4xSBsq59GSW7s2P1fggExG3a7g1akxfTs/exec';
+if(!(window.google&&google.script&&google.script.run)&&API_URL){
+  const mk=(ok,no)=>new Proxy({},{get:(_,fn)=>{
+    if(fn==='withSuccessHandler')return f=>mk(f,no);
+    if(fn==='withFailureHandler')return f=>mk(ok,f);
+    return(...args)=>{fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})})
+      .then(r=>r.json())
+      .then(d=>{if(d&&d.error!==undefined){no&&no(new Error(d.error));}else{ok&&ok(d.result);}})
+      .catch(e=>no&&no(new Error('Brak połączenia z serwerem rejestru ('+(e&&e.message||e)+'). Sprawdź internet i API_URL.')));};
+  }});
+  window.google={script:{run:mk(null,null)}};
+}
+const PAGE_SIZE=50,POLL_MS=30000;
+let PIN='',VER='',ITEMS=[],RESIDENTS=[],current=null,ink=false,ctx=null,draw=false,timer=null,loading=false,renderTimer=null,shownLimit=PAGE_SIZE,msgTimer=null;
+function msg(t,err=false){const e=document.getElementById('msg');e.textContent=t;e.className='notice'+(err?' err':'');if(msgTimer)clearTimeout(msgTimer);msgTimer=setTimeout(()=>e.classList.add('hidden'),6000)}
+function prepItem(x){x._s=(x.name+' '+x.room+' '+x.tracking+' '+x.carrier+' '+x.id).toLowerCase();return x;}
+function gs(fn,...args){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args));}
+function login(){
+  const btn=document.getElementById('loginBtn'), err=document.getElementById('loginError');
+  PIN=document.getElementById('pin').value.trim(); err.classList.add('hidden'); err.textContent='';
+  if(!PIN){err.textContent='Wpisz PIN.';err.classList.remove('hidden');return;}
+  if(!window.google || !google.script || !google.script.run){err.textContent='Brak połączenia z rejestrem. W Apps Script otwórz link kończący się na /exec. Na zewnętrznej stronie wpisz ten link w API_URL na początku skryptu.';err.classList.remove('hidden');return;}
+  btn.disabled=true;btn.textContent='Łączenie…';
+  google.script.run.withSuccessHandler(d=>{
+    btn.disabled=false;btn.textContent='Otwórz rejestr';
+    if(!d||!Array.isArray(d.items)){err.textContent='Serwer odpowiedział w nieoczekiwanym formacie. Sprawdź wdrożenie aplikacji.';err.classList.remove('hidden');return;}
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    VER=d.ver||'';
+    ITEMS=d.items.map(prepItem);
+    shownLimit=PAGE_SIZE;
+    render();
+    gs('residents',PIN).then(r=>{RESIDENTS=Array.isArray(r)?r:[];}).catch(()=>{});
+    if(timer)clearInterval(timer);
+    timer=setInterval(()=>{if(!document.hidden&&!current)load(false);},POLL_MS);
+  }).withFailureHandler(e=>{
+    btn.disabled=false;btn.textContent='Otwórz rejestr';
+    err.textContent='Nie udało się otworzyć rejestru.\n'+(e&&e.message?e.message:String(e))+'\n\nJeśli właśnie zmieniałeś kod, wejdź w Wdróż → Zarządzaj wdrożeniami → Edytuj → wybierz Nowa wersja → Wdróż.';
+    err.classList.remove('hidden');
+  }).list(PIN,'',true);
+}
+function load(force=false){
+  if(!PIN||loading)return;
+  loading=true;
+  google.script.run.withSuccessHandler(d=>{
+    loading=false;
+    if(!d||d.unchanged)return;
+    VER=d.ver||'';
+    ITEMS=(d.items||[]).map(prepItem);
+    render();
+  }).withFailureHandler(e=>{
+    loading=false;
+    msg(e.message||String(e),true);
+  }).list(PIN,force?'':VER,!!force);
+}
+function v(id){return document.getElementById(id).value.trim()}
+function clearScanUi(){document.getElementById('scanStatus').classList.add('hidden');document.getElementById('nameSugg').innerHTML='';}
+function addParcel(){
+  const d={name:v('name'),carrier:v('carrier'),tracking:v('tracking'),isLetter:document.getElementById('isLetter').checked};
+  if(!d.name)return msg('Wpisz imię i nazwisko.',true);
+  if(!d.carrier)return msg('Wybierz kuriera.',true);
+  if(d.tracking&&!/^\d{4}$/.test(d.tracking))return msg('Numer paczki musi mieć dokładnie 4 cyfry (lub zostaw pole puste).',true);
+  const btn=document.getElementById('addBtn');btn.disabled=true;btn.textContent='Zapisywanie…';
+  google.script.run.withSuccessHandler(r=>{
+    document.getElementById('name').value='';document.getElementById('carrier').value='';document.getElementById('tracking').value='';
+    document.getElementById('isLetter').checked=false;btn.disabled=false;btn.textContent='Zapisz';
+    clearScanUi();
+    if(r.ver)VER=r.ver;
+    if(r.item){ITEMS.unshift(prepItem(r.item));render();}else{load(true);}
+    msg((d.isLetter?'List / koperta zapisana':'Przesyłka zapisana')+' · ID '+r.id);
+  }).withFailureHandler(e=>{btn.disabled=false;btn.textContent='Zapisz';msg(e.message||String(e),true)}).add(d,PIN);
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function scheduleRender(){if(renderTimer)clearTimeout(renderTimer);renderTimer=setTimeout(resetAndRender,150);}
+function resetAndRender(){shownLimit=PAGE_SIZE;render();}
+function showMore(){shownLimit+=PAGE_SIZE;render();}
+function render(){
+  const q=v('q').toLowerCase(),f=document.getElementById('filter').value,today=new Date().toLocaleDateString('en-CA');
+  let waitCount=0,doneCount=0,todayCount=0;
+  const matched=[];
+  for(let i=0;i<ITEMS.length;i++){
+    const x=ITEMS[i],isDone=x.status==='Odebrana';
+    if(isDone)doneCount++;else waitCount++;
+    if(x.received.slice(0,10)===today)todayCount++;
+    if(f==='waiting'&&isDone)continue;
+    if(f==='done'&&!isDone)continue;
+    if(q&&!x._s.includes(q))continue;
+    matched.push(x);
+  }
+  document.getElementById('waiting').textContent=waitCount;
+  document.getElementById('done').textContent=doneCount;
+  document.getElementById('today').textContent=todayCount;
+  const listEl=document.getElementById('list');
+  if(!matched.length){
+    listEl.innerHTML='<p class="muted" style="text-align:center;padding:20px">Brak pasujących paczek.</p>';
+    return;
+  }
+  const visible=matched.slice(0,shownLimit);
+  let html=visible.map(x=>`<div class="card"><div class="cardhead"><div><b>${esc(x.name)}</b><div class="details">${x.isLetter?'<b style="color:#b45309;font-size:13px">✉ LIST / KOPERTA</b><br>':''}Pokój: ${esc(x.room||'—')} · ${esc(x.carrier||'Kurier nieznany')}<br>ID: ${esc(x.id)}${x.tracking?'<br>Nr paczki: '+esc(x.tracking):''}<br>Przyjęto: ${esc(x.received)} ${x.by?'· '+esc(x.by):''}${x.notes?'<br>Uwagi: '+esc(x.notes):''}${x.status==='Odebrana'?'<br>Odebrano: '+esc(x.collected)+' '+esc(x.collectedBy):''}</div></div><span class="badge ${x.status==='Odebrana'?'done':''}">${esc(x.status)}</span></div>${x.status!=='Odebrana'?`<div class="row"><button onclick="openCollect('${esc(x.id)}')">Potwierdź odbiór + podpis</button></div>`:''}</div>`).join('');
+  if(matched.length>shownLimit){
+    const left=matched.length-shownLimit;
+    html+=`<div class="row"><button class="light" onclick="showMore()">Pokaż więcej (pozostało ${left})</button></div>`;
+  }
+  listEl.innerHTML=html;
+}
+function openCollect(id){current=ITEMS.find(x=>x.id===id);document.getElementById('who').textContent=current.name+' · pokój '+(current.room||'—');document.getElementById('receiver').value='';document.getElementById('modal').classList.remove('hidden');setTimeout(initCanvas,50)}
+function initCanvas(){let c=document.getElementById('sig'),r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.5);c.width=Math.round(r.width*d);c.height=Math.round(170*d);ctx=c.getContext('2d');ctx.scale(d,d);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.strokeStyle='#19362d';ink=false;function p(e){let b=c.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}}c.onpointerdown=e=>{draw=true;ink=true;c.setPointerCapture(e.pointerId);let a=p(e);ctx.beginPath();ctx.moveTo(a.x,a.y)};c.onpointermove=e=>{if(draw){let a=p(e);ctx.lineTo(a.x,a.y);ctx.stroke()}};c.onpointerup=c.onpointercancel=()=>draw=false}
+function clearSig(){let c=document.getElementById('sig');ctx.clearRect(0,0,c.width,c.height);ink=false}
+function closeModal(){document.getElementById('modal').classList.add('hidden');current=null}
+function saveCollect(){
+  if(!ink)return msg('Podpis jest wymagany.',true);
+  const btn=document.getElementById('saveCollectBtn');btn.disabled=true;btn.textContent='Zapisywanie…';
+  const item=current;
+  const payload={id:item.id,by:v('receiver'),signature:document.getElementById('sig').toDataURL('image/png')};
+  google.script.run.withSuccessHandler(r=>{
+    btn.disabled=false;btn.textContent='Zapisz odbiór';
+    if(r&&r.ver)VER=r.ver;
+    item.status='Odebrana';
+    item.collected=(r&&r.collected)||'';
+    item.collectedBy=(r&&r.collectedBy)||payload.by;
+    closeModal();render();msg('Odbiór zapisany razem z podpisem.');
+  }).withFailureHandler(e=>{
+    btn.disabled=false;btn.textContent='Zapisz odbiór';msg(e.message||String(e),true);
+  }).collect(payload,PIN);
+}
+function adminLinks(){google.script.run.withSuccessHandler(d=>document.getElementById('links').innerHTML='Arkusz: <a target="_blank" href="'+esc(d.sheet)+'">otwórz</a><br>Podpisy: <a target="_blank" href="'+esc(d.folder)+'">folder Drive</a>').withFailureHandler(e=>msg(e.message||String(e),true)).links(PIN)}
+
+/* ===================== SKANER: logika rozpoznawania (bez DOM) ===================== */
+// Rozpoznaje numer przesyłki po formacie. sure=true → format jednoznaczny dla kuriera.
+// Jeśli jakiś kurier nie jest rozpoznawany, tu dopisuje się jego wzór.
+function parseCode(raw){
+  const s=String(raw||'').toUpperCase().replace(/[\s\x1d()]/g,'');
+  let m;
+  if((m=/^%[0-9A-Z]{7}(\d{14})\d{6}$/.exec(s)))return{carrier:'DPD',track:m[1],sure:true};
+  if(/^\d{13}U$/.test(s))return{carrier:'DPD',track:s,sure:true};
+  if(/^1Z[0-9A-Z]{16}$/.test(s))return{carrier:'UPS',track:s,sure:true};
+  if(/^\d{24}$/.test(s))return{carrier:'InPost',track:s,sure:true};
+  if(/^[A-Z]{2}\d{9}PL$/.test(s)||/^00659\d{15}$/.test(s)||/^PX\d{10}$/.test(s))return{carrier:'Poczta Polska',track:s,sure:true};
+  if(/^JJD\d{10,}$/.test(s)||/^JVGL\d{6,}$/.test(s))return{carrier:'DHL',track:s,sure:true};
+  if(/^(TBA|AMZ)[0-9A-Z]{6,}$/.test(s))return{carrier:'Amazon',track:s,sure:true};
+  if(/^\d{34}$/.test(s))return{carrier:'FedEx',track:s.slice(-12),sure:false};
+  if(/^00\d{18}$/.test(s))return{carrier:'',track:s,sure:false};
+  if(/^\d{10,11}$/.test(s))return{carrier:'DHL',track:s,sure:false}; // DHL albo GLS
+  if(/^\d{12}$/.test(s))return{carrier:'FedEx',track:s,sure:false};  // FedEx albo GLS
+  if(/^[0-9A-Z]{8,30}$/.test(s)&&/\d{6}/.test(s))return{carrier:'',track:s,sure:false};
+  return null;
+}
+function last4(track){const d=String(track||'').replace(/\D/g,'');return d.length>=4?d.slice(-4):'';}
+function rankCode(p){return !p?0:p.sure?3:p.carrier?2:1;}
+function bestCode(list){let best=null;for(const raw of list){const p=parseCode(raw);if(p&&last4(p.track)&&rankCode(p)>rankCode(best))best=p;}return best;}
+// Numery wydrukowane pod kodem (z OCR) — bierzemy tylko formaty jednoznaczne.
+function codesFromText(text){
+  const out=[];
+  String(text||'').toUpperCase().split(/\n/).forEach(line=>{
+    const compact=line.replace(/[\s\-]/g,'');
+    (compact.match(/%?[0-9A-Z]{10,34}/g)||[]).forEach(c=>{const p=parseCode(c);if(p&&p.sure)out.push(c);});
+  });
+  return out;
+}
+function deaccent(s){return String(s||'').replace(/ł/g,'l').replace(/Ł/g,'L').normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function normName(s){return deaccent(s).toLowerCase().replace(/[^a-z]+/g,' ').trim();}
+const CARRIER_WORDS=[['InPost',/\bINPOST\b|PACZKOMAT/g],['DPD',/\bDPD\b/g],['DHL',/\bDHL\b/g],['GLS',/\bGLS\b/g],['UPS',/\bUPS\b/g],['FedEx',/\bFEDEX\b/g],['Amazon',/\bAMAZON\b/g],['Poczta Polska',/POCZTA\s*POLSKA|POCZTEX/g],['Orlen Paczka',/ORLEN\s*PACZKA/g]];
+function carrierFromText(text){
+  const t=deaccent(text).toUpperCase();let best='',bc=0;
+  for(const [name,re] of CARRIER_WORDS){const c=(t.match(re)||[]).length;if(c>bc){bc=c;best=name;}}
+  return best;
+}
+function lev(a,b){
+  if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  let prev=new Array(n+1),cur=new Array(n+1);for(let j=0;j<=n;j++)prev[j]=j;
+  for(let i=1;i<=m;i++){cur[0]=i;for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));}[prev,cur]=[cur,prev];}
+  return prev[n];
+}
+function sim(a,b){return 1-lev(a,b)/Math.max(a.length,b.length);}
+// Dopasowuje tekst etykiety do znanych osób. Kolejność słów nie ma znaczenia (KOWALSKI JAN = Jan Kowalski).
+// Zamaskowane człony z etykiety: "K*******", "K*****i", "K." → {first, last, len}
+const L_='A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż';
+function maskedTokens(text){
+  const out=[],t=String(text||'');
+  const re1=new RegExp('(?:^|[^'+L_+'*])(['+L_+'])(\\*{2,})(['+L_+']?)','g');
+  let m;while((m=re1.exec(t))){out.push({first:normName(m[1]),last:m[3]?normName(m[3]):'',len:1+m[2].length+(m[3]?1:0)});}
+  const re2=new RegExp('(?:^|\\s)(['+L_+'])\\.(?=\\s|$|,)','g');
+  while((m=re2.exec(t))){out.push({first:normName(m[1]),last:'',len:0});}
+  return out.filter(x=>x.first);
+}
+function maskedSim(p,mk){
+  if(p[0]!==mk.first)return 0;
+  if(mk.last&&p[p.length-1]!==mk.last)return 0;
+  return mk.len===p.length?0.9:0.8;
+}
+// Dopasowuje tekst etykiety do znanych osób. Kolejność słów nie ma znaczenia (KOWALSKI JAN = Jan Kowalski).
+// Obsługuje też nazwiska zamaskowane, np. "Jan K*******" — wtedy wynik zawsze do sprawdzenia.
+function matchNames(text,known){
+  const tokens=[...new Set(normName(text).split(' ').filter(t=>t.length>=2))];
+  const masks=maskedTokens(text);
+  const seen=new Set(),res=[];
+  for(const display of known){
+    const key=normName(display);if(!key||seen.has(key))continue;seen.add(key);
+    const parts=key.split(' ').filter(t=>t.length>=2);if(!parts.length)continue;
+    let total=0,min=1,real=0,usedMask=false;
+    for(const p of parts){
+      let best=0;
+      for(const t of tokens){if(Math.abs(t.length-p.length)>2)continue;const s=sim(p,t);if(s>best){best=s;if(s===1)break;}}
+      if(best>=0.9)real++;
+      if(best<0.9)for(const mk of masks){const s=maskedSim(p,mk);if(s>best){best=s;usedMask=true;}}
+      total+=best;if(best<min)min=best;
+    }
+    const score=total/parts.length;
+    let ok=parts.length===1?score>=0.95:(min>=0.75&&score>=0.85);
+    if(usedMask&&real<1)ok=false; // co najmniej jeden człon musi być czytelny
+    if(ok)res.push({name:display.trim(),score:usedMask?Math.min(score,0.89):score,masked:usedMask});
+  }
+  res.sort((a,b)=>b.score-a.score);
+  return res.slice(0,3);
+}
+// Gdy osoby nie ma na liście: szukamy linii z imieniem i nazwiskiem obok słowa "Odbiorca" itp.
+function guessNameFromText(raw){
+  const lines=String(raw||'').split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const clean=x=>x.replace(/^[\s:;,.#\-]+|[\s:;,.#\-]+$/g,'').replace(/\s+/g,' ').trim();
+  const stop=/\b(warszawa|warsaw|krakow|poznan|wroclaw|lodz|gdansk|gdynia|polska|poland|mazowieckie|ulica|ul|street|paczkomat|inpost|dpd|dhl|gls|ups|fedex|amazon|nadawca|odbiorca|adresat|recipient|consignee|ship|tracking|shipment|parcel|paczka|www|tel|telefon|nip|regon|shed|campus|living|sp|zoo|firma|company|delivery|service)\b/i;
+  const labelRe=/\b(odbiorca|adresat|recipient|consignee|ship to|dostawa do|deliver to)\b/i;
+  const isName=x=>{
+    const q=clean(x);if(q.length<5||q.length>42||/\d|@/.test(q)||stop.test(normName(q)))return false;
+    const w=q.split(' ');if(w.length<2||w.length>3)return false;
+    return w.every(t=>/^[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż'’*\-]*\.?$/.test(t)&&t.replace(/[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż*]/g,'').length>=2||/^[A-ZĄĆĘŁŃÓŚŹŻ]\.?$/.test(t));
+  };
+  for(let i=0;i<lines.length;i++){
+    if(!labelRe.test(lines[i]))continue;
+    const inline=clean(lines[i].replace(/.*?\b(odbiorca|adresat|recipient|consignee|ship to|dostawa do|deliver to)\b\s*[:\-]?\s*/i,''));
+    if(isName(inline))return titleCase(inline);
+    for(let j=i+1;j<Math.min(lines.length,i+4);j++)if(isName(lines[j]))return titleCase(clean(lines[j]));
+  }
+  return '';
+}
+function titleCase(s){return s.toLowerCase().replace(/(^|[\s\-])(\S)/g,(m,a,b)=>a+b.toUpperCase());}
+// Składa wynik: kody kreskowe + tekst OCR + lista znanych osób.
+function analyzeLabel(codes,text,known){
+  const out={carrier:'',carrierSrc:'',track:'',trackSrc:'',name:'',nameSure:false,suggestions:[]};
+  const fromBar=bestCode(codes||[]);
+  const fromTxt=bestCode(codesFromText(text));
+  const kw=text?carrierFromText(text):'';
+  const code=(fromBar&&fromBar.sure)?fromBar:(fromTxt||fromBar);
+  if(code){out.track=last4(code.track);out.trackSrc=code===fromBar?'kod kreskowy':'tekst etykiety';}
+  if(code&&code.sure){out.carrier=code.carrier;out.carrierSrc=out.trackSrc;}
+  else if(kw){out.carrier=kw;out.carrierSrc='napis na etykiecie';}
+  else if(code&&code.carrier){out.carrier=code.carrier;out.carrierSrc='zgadnięty z formatu numeru';}
+  if(text){
+    const m=matchNames(text,known||[]);
+    out.suggestions=m;
+    if(m.length){out.name=m[0].name;out.nameSure=m[0].score>=0.9&&(m.length<2||m[0].score-m[1].score>=0.05);}
+    else out.name=guessNameFromText(text);
+  }
+  return out;
+}
+/* ===================== /logika ===================== */
+
+/* ===================== SKANER: zdjęcie, kody, UI ===================== */
+const ZXING_URL='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+let scanning=false,trackTimer=null;
+function loadScript(src){return new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>no(Error('Nie udało się wczytać biblioteki skanera'));document.head.appendChild(x);});}
+function loadImg(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(Error('Nie mogę otworzyć zdjęcia'));im.src=URL.createObjectURL(file);});}
+function toCanvas(img,maxSide,rotate){
+  const sc=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+  const w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc);
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  if(rotate){c.width=h;c.height=w;x.translate(h,0);x.rotate(Math.PI/2);}else{c.width=w;c.height=h;}
+  x.fillStyle='#fff';x.fillRect(0,0,Math.max(w,h),Math.max(w,h));x.drawImage(img,0,0,w,h);
+  return c;
+}
+function knownNames(){
+  const out=[...RESIDENTS];
+  for(const x of ITEMS)if(x.name)out.push(x.name);
+  return out;
+}
+async function readBarcodes(img){
+  const found=new Set();
+  if('BarcodeDetector' in window){
+    try{
+      const want=['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','qr_code','data_matrix','pdf417','aztec'];
+      const sup=await BarcodeDetector.getSupportedFormats();
+      const det=new BarcodeDetector({formats:want.filter(f=>sup.includes(f))});
+      for(const c of [toCanvas(img,2400,false),toCanvas(img,1600,true)]){
+        (await det.detect(c)).forEach(b=>b.rawValue&&found.add(b.rawValue));
+        if(found.size)break;
+      }
+    }catch(e){}
+  }
+  if(found.size)return [...found];
+  if(!window.ZXing)await loadScript(ZXING_URL);
+  const Z=window.ZXing,hints=new Map();
+  hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.CODE_93,Z.BarcodeFormat.ITF,Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.QR_CODE,Z.BarcodeFormat.DATA_MATRIX,Z.BarcodeFormat.PDF_417,Z.BarcodeFormat.AZTEC]);
+  const reader=new Z.MultiFormatReader();
+  for(const [side,rot] of [[1600,false],[1600,true],[2400,false]]){
+    const c=toCanvas(img,side,rot),cx=c.getContext('2d');
+    // Etykieta ma często kilka kodów: po znalezieniu jednego zamalowujemy go i szukamy dalej.
+    let grow=1,lastTxt='';
+    for(let k=0;k<6;k++){
+      let r;
+      try{r=reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))),hints);}catch(e){break;}
+      const txt=r.getText();
+      if(txt===lastTxt)grow*=2;else grow=1;  // ten sam kod znowu → zamaluj większy obszar
+      lastTxt=txt;found.add(txt);
+      const pts=r.getResultPoints()||[];if(!pts.length)break;
+      const xs=pts.map(p=>p.getX()),ys=pts.map(p=>p.getY());
+      const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+      const padX=Math.max(30,c.width*0.03),padY=Math.max(40,(x1-x0)*0.4)*grow;
+      cx.fillStyle='#fff';cx.fillRect(x0-padX,y0-padY,x1-x0+padX*2,y1-y0+padY*2);
+    }
+    if(found.size&&bestCode([...found])&&bestCode([...found]).sure)break;
+  }
+  return [...found];
+}
+function setStatus(html,cls){const s=document.getElementById('scanStatus');s.innerHTML=html;s.className='notice'+(cls?' '+cls:'');}
+function pickName(n){document.getElementById('name').value=n;document.getElementById('nameSugg').innerHTML='';}
+async function scanLabel(inp){
+  const f=inp.files&&inp.files[0];inp.value='';
+  if(!f||scanning)return;
+  let img;
+  try{img=await loadImg(f);}catch(e){return setStatus(esc(e.message),'err');}
+  const ocrData=toCanvas(img,2000,false).toDataURL('image/jpeg',0.85);
+  await runScan(readBarcodes(img),ocrData);
+  URL.revokeObjectURL(img.src);
+}
+// Wspólna część dla zdjęcia i skanera na żywo: kody + OCR → wypełnienie pól.
+async function runScan(codesPromise,ocrData){
+  scanning=true;
+  const btns=[document.getElementById('scanBtn'),document.getElementById('liveBtn')];
+  btns.forEach(b=>b.classList.add('busy'));
+  document.getElementById('nameSugg').innerHTML='';
+  try{
+    const [bar,ocr]=await Promise.allSettled([codesPromise,gs('ocrLabel',ocrData,PIN)]);
+    const codes=bar.status==='fulfilled'?bar.value:[];
+    const text=ocr.status==='fulfilled'&&ocr.value?ocr.value.text||'':'';
+    const r=analyzeLabel(codes,text,knownNames());
+    // Nowy skan = nowa paczka: nadpisujemy pola tym, co rozpoznano.
+    document.getElementById('name').value=r.name||'';
+    document.getElementById('carrier').value=r.carrier||'';
+    document.getElementById('tracking').value=r.track||'';
+    const L=[];let warn=false;
+    if(r.carrier)L.push('✔ Kurier: <b>'+esc(r.carrier)+'</b> <span class="muted">('+esc(r.carrierSrc)+')</span>');else{warn=true;L.push('⚠ Kurier nierozpoznany: wybierz z listy.');}
+    if(r.track)L.push('✔ Nr paczki: <b>…'+esc(r.track)+'</b> <span class="muted">('+esc(r.trackSrc)+')</span>');else{warn=true;L.push('⚠ Nie odczytałem numeru: zeskanuj ponownie lub wpisz 4 cyfry.');}
+    if(r.name&&r.nameSure)L.push('✔ Odbiorca: <b>'+esc(r.name)+'</b>');
+    else if(r.name&&r.suggestions.length){warn=true;L.push('⚠ Odbiorca: <b>'+esc(r.name)+'</b>, sprawdź (możliwe też inne osoby poniżej).');}
+    else if(r.name){warn=true;L.push('⚠ Odbiorca: <b>'+esc(r.name)+'</b>: nowa osoba, sprawdź pisownię.');}
+    else{warn=true;L.push('⚠ Nie znalazłem nazwiska: wpisz ręcznie.');}
+    if(ocr.status==='rejected')L.push('<span class="muted">OCR: '+esc(ocr.reason&&ocr.reason.message||ocr.reason)+'</span>');
+    setStatus(L.join('<br>'),warn?'warn':'');
+    const alt=r.suggestions.filter(s=>s.name!==r.name);
+    if(alt.length&&!r.nameSure)document.getElementById('nameSugg').innerHTML=alt.map(s=>`<button type="button" onclick="pickName(this.dataset.n)" data-n="${esc(s.name)}">${esc(s.name)}</button>`).join('');
+    document.getElementById(r.name?'addBtn':'name').focus();
+  }catch(e){
+    setStatus('Skan nie zadziałał: '+esc(e&&e.message||e)+'. Wpisz dane ręcznie.','err');
+  }finally{
+    scanning=false;btns.forEach(b=>b.classList.remove('busy'));
+  }
+}
+
+/* ---------- Skaner na żywo (jak u kurierów): ciągły podgląd tylnej kamery ---------- */
+let LIVE=null,AUDIO=null;
+const LIVE_FORMATS=['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','qr_code','data_matrix','pdf417','aztec'];
+function setLiveHint(t){document.getElementById('liveHint').textContent=t;}
+function liveFail(t){setStatus('⚠ '+esc(t)+'<br>Użyj przycisku <b>Zdjęcie etykiety</b>: działa zawsze.','warn');}
+function beep(){
+  try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
+  try{if(!AUDIO)return;const o=AUDIO.createOscillator(),g=AUDIO.createGain();o.frequency.value=1800;g.gain.value=0.15;o.connect(g);g.connect(AUDIO.destination);o.start();o.stop(AUDIO.currentTime+0.09);}catch(e){}
+}
+async function openLive(){
+  if(LIVE||scanning)return;
+  try{AUDIO=AUDIO||new (window.AudioContext||window.webkitAudioContext)();AUDIO.resume();}catch(e){}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return liveFail('Ta przeglądarka nie daje podglądu kamery na żywo.');
+  const ov=document.getElementById('live');ov.classList.remove('hidden');
+  setLiveHint('Uruchamiam kamerę…');
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  }catch(e){
+    ov.classList.add('hidden');
+    return liveFail(e&&e.name==='NotAllowedError'?'Brak zgody na kamerę (albo blokuje ją Google Apps Script).':'Nie udało się włączyć kamery: '+(e&&e.message||e));
+  }
+  const video=document.getElementById('liveVideo');
+  video.srcObject=stream;
+  try{await video.play();}catch(e){}
+  const track=stream.getVideoTracks()[0];
+  const L={stream,track,video,start:Date.now(),seen:new Map(),stop:false,torch:false,det:null,zx:null,canvas:document.createElement('canvas')};
+  LIVE=L;
+  try{
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    if(caps.focusMode&&caps.focusMode.includes('continuous'))await track.applyConstraints({advanced:[{focusMode:'continuous'}]});
+    document.getElementById('torchBtn').classList.toggle('hidden',!caps.torch);
+  }catch(e){}
+  try{
+    if('BarcodeDetector' in window){
+      const sup=await BarcodeDetector.getSupportedFormats();
+      const f=LIVE_FORMATS.filter(x=>sup.includes(x));
+      if(f.length)L.det=new BarcodeDetector({formats:f});
+    }
+    if(!L.det){
+      setLiveHint('Wczytuję czytnik kodów…');
+      if(!window.ZXing)await loadScript(ZXING_URL);
+      const Z=window.ZXing,hints=new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.CODE_93,Z.BarcodeFormat.ITF,Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.QR_CODE,Z.BarcodeFormat.DATA_MATRIX]);
+      const reader=new Z.MultiFormatReader();reader.setHints(hints);L.zx={Z,reader};
+    }
+  }catch(e){closeLive();return liveFail('Nie udało się uruchomić czytnika kodów: '+(e&&e.message||e));}
+  if(L.stop)return;
+  setLiveHint('Wyceluj czerwoną linię w kod kreskowy');
+  liveLoop();
+}
+async function liveLoop(){
+  const L=LIVE;if(!L||L.stop)return;
+  const v=L.video;
+  if(v.readyState>=2&&v.videoWidth){
+    let codes=[];
+    try{
+      if(L.det){codes=(await L.det.detect(v)).map(b=>b.rawValue).filter(Boolean);}
+      else{
+        // ZXing: tylko środkowy pas obrazu (tam gdzie czerwona linia) — szybciej.
+        const vw=v.videoWidth,vh=v.videoHeight,sc=Math.min(1,1280/vw),c=L.canvas;
+        c.width=Math.round(vw*sc);c.height=Math.round(vh*0.4*sc);
+        c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,vh*0.3,vw,vh*0.4,0,0,c.width,c.height);
+        const Z=L.zx.Z;
+        try{codes=[L.zx.reader.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()];}catch(e){}
+      }
+    }catch(e){}
+    if(L.stop)return;
+    if(handleLiveCodes(codes))return;
+  }
+  setTimeout(liveLoop,L.det?50:20);
+}
+// Jednoznaczny numer (InPost, DPD, UPS…) → od razu. Niejednoznaczny → musi się powtórzyć,
+// a przez chwilę czekamy, czy w kadrze nie ma lepszego kodu (etykiety mają kody routingu).
+function handleLiveCodes(codes){
+  const L=LIVE;if(!codes.length)return false;
+  const parsed=codes.map(raw=>({raw,p:parseCode(raw)})).filter(x=>x.p&&last4(x.p.track)).sort((a,b)=>rankCode(b.p)-rankCode(a.p));
+  for(const {raw,p} of parsed){
+    const n=(L.seen.get(raw)||0)+1;L.seen.set(raw,n);
+    if(p.sure||(n>=3&&Date.now()-L.start>1500)){finishLive(raw,p);return true;}
+  }
+  if(parsed.length)setLiveHint('Widzę kod… trzymaj chwilę');
+  return false;
+}
+function finishLive(raw,p){
+  const L=LIVE;beep();
+  // Klatka z kamery idzie do OCR po nazwisko.
+  const v=L.video,sc=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const ocrData=c.toDataURL('image/jpeg',0.85);
+  closeLive();
+  document.getElementById('name').value='';
+  document.getElementById('carrier').value=p.carrier||'';
+  document.getElementById('tracking').value=last4(p.track);
+  setStatus('✔ Kod: '+(p.carrier?'<b>'+esc(p.carrier)+'</b> · ':'')+'…<b>'+esc(last4(p.track))+'</b><br>⏳ Czytam nazwisko z etykiety…');
+  runScan(Promise.resolve([raw]),ocrData);
+}
+function closeLive(){
+  const L=LIVE;LIVE=null;
+  document.getElementById('live').classList.add('hidden');
+  if(!L)return;
+  L.stop=true;
+  try{L.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  L.video.srcObject=null;
+}
+async function toggleTorch(){
+  const L=LIVE;if(!L)return;
+  try{L.torch=!L.torch;await L.track.applyConstraints({advanced:[{torch:L.torch}]});}catch(e){}
+}
+// Skaner USB wpisuje cały numer + Enter. Ręcznie wpisane 4 cyfry zostają bez zmian.
+function applyTrackingScan(){
+  const el=document.getElementById('tracking'),raw=el.value.trim();
+  if(raw.replace(/\s/g,'').length<=4){el.value=raw.replace(/\D/g,'').slice(0,4);return;}
+  const p=parseCode(raw),t=last4(p?p.track:raw);
+  el.value=t;
+  if(p&&p.carrier&&(p.sure||!v('carrier')))document.getElementById('carrier').value=p.carrier;
+  if(t)setStatus('✔ Zeskanowano'+(p&&p.carrier?' · <b>'+esc(p.carrier)+'</b>':'')+' · nr …<b>'+esc(t)+'</b>');
+  else setStatus('⚠ Nie rozpoznałem kodu: wpisz 4 cyfry ręcznie.','warn');
+  document.getElementById(v('name')?'addBtn':'name').focus();
+}
+function onTrackingInput(){if(trackTimer)clearTimeout(trackTimer);trackTimer=setTimeout(applyTrackingScan,150);}
+function onTrackingKey(e){if(e.key==='Enter'){e.preventDefault();if(trackTimer)clearTimeout(trackTimer);applyTrackingScan();}}
+/* ===================== /skaner ===================== */
+
+document.getElementById('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&LIVE)closeLive();if(!document.hidden&&PIN&&!current)load(false);});
+</script></body></html>
