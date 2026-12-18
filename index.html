@@ -63,7 +63,7 @@ button:disabled{opacity:.55}
 .cm{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink)}
 .tag{display:inline-block;font-size:11px;font-weight:700;color:#9a4d00;background:#ffedd5;padding:2px 7px;border-radius:6px;margin-bottom:3px}
 .badge{font-size:11px;font-weight:700;background:#fff0d3;color:#7a5300;padding:5px 9px;border-radius:30px;white-space:nowrap}.badge.done{background:#def3e4;color:#1f6b3a}
-.card .give{grid-column:1/-1;margin-top:2px;padding:11px}
+.acts{grid-column:1/-1;display:flex;gap:8px;margin-top:2px}.acts .give{flex:1;padding:11px}.del{flex:0 0 auto;min-width:48px;padding:11px 12px;background:#fff;color:#8a2020;border:1.5px solid #f0d4d4;font-size:15px}.del.armed{flex:1;background:#c62828;color:#fff;border-color:#c62828;font-size:14px}.card.isdone .acts{justify-content:flex-end}
 .more{width:100%;margin-top:6px}
 /* modal + live */
 .modal{position:fixed;inset:0;z-index:40;background:#0b1a16b3;display:flex;align-items:flex-end;justify-content:center;padding:12px}
@@ -90,7 +90,7 @@ canvas{width:100%;height:170px;border:2px dashed #b9c8bf;border-radius:12px;touc
 <div id="scanStatus" class="notice hidden"></div>
 <div class="grid" style="margin-top:14px">
 <div class="full"><label>Imię i nazwisko *</label><input id="name" placeholder="Jan Kowalski" autocomplete="off" list="nameList" enterkeyhint="done"><datalist id="nameList"></datalist><div id="nameSugg" class="chips"></div></div>
-<div class="full"><label>Kurier *</label><div id="carrierChips" class="carriers"></div><select id="carrier" class="hidden"><option value="">Wybierz kuriera</option><option>InPost</option><option>DPD</option><option>DHL</option><option>GLS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>Poczta Polska</option><option>Orlen Paczka</option><option>Inny</option></select></div>
+<div class="full"><label>Kurier *</label><div id="carrierChips" class="carriers"></div><select id="carrier" class="hidden"><option value="">Wybierz kuriera</option><option>InPost</option><option>DPD</option><option>DHL</option><option>GLS</option><option>UPS</option><option>FedEx</option><option>Amazon</option><option>Poczta Polska</option><option>Orlen Paczka</option><option>Allegro One</option><option>Inny</option></select></div>
 <div><label>4 ostatnie cyfry nr paczki</label><input id="tracking" class="digits" type="text" inputmode="numeric" autocomplete="off" maxlength="60" placeholder="····" oninput="onTrackingInput()" onkeydown="onTrackingKey(event)"></div>
 <div style="display:flex;align-items:flex-end"><label class="switch" style="width:100%">✉ List / koperta<input type="checkbox" id="isLetter"></label></div>
 <div class="full savebar"><button class="lime save" id="addBtn" onclick="addParcel(false)">Zapisz</button><button class="save next" id="addNextBtn" onclick="addParcel(true)">Zapisz i skanuj następną ▦</button></div>
@@ -216,12 +216,27 @@ function render(){fillNameList();
     return;
   }
   const visible=matched.slice(0,shownLimit);
-  let html=visible.map(x=>{const dn=x.status==='Odebrana';return `<div class="card${dn?' isdone':''}"><div class="num"><small>nr</small>${esc(x.tracking||'—')}</div><div><div>${x.isLetter?'<span class="tag">✉ LIST</span> ':''}<span class="nm">${esc(x.name)}</span></div><div class="meta"><span class="cm"><i class="dot" style="--c:${carrierColor(x.carrier)}"></i>${esc(x.carrier||'Kurier ?')}</span> · ${esc(x.received)}${x.room?' · pok. '+esc(x.room):''}${x.notes?'<br>Uwagi: '+esc(x.notes):''}${dn?'<br>Wydano: '+esc(x.collected)+' '+esc(x.collectedBy):''}<br><span style="opacity:.7">ID ${esc(x.id)}</span></div></div>${dn?'<span class="badge done">Wydana</span>':(()=>{const w=waitDays(x);return `<span class="badge ${w>=7?'old':''}">${w===0?'Dziś':w===1?'Czeka 1 dzień':'Czeka '+w+' dni'}</span>`})()}${dn?'':`<button class="give" onclick="openCollect('${esc(x.id)}')">Wydaj paczkę + podpis</button>`}</div>`}).join('');
+  let html=visible.map(x=>{const dn=x.status==='Odebrana';return `<div class="card${dn?' isdone':''}"><div class="num"><small>nr</small>${esc(x.tracking||'—')}</div><div><div>${x.isLetter?'<span class="tag">✉ LIST</span> ':''}<span class="nm">${esc(x.name)}</span></div><div class="meta"><span class="cm"><i class="dot" style="--c:${carrierColor(x.carrier)}"></i>${esc(x.carrier||'Kurier ?')}</span> · ${esc(x.received)}${x.room?' · pok. '+esc(x.room):''}${x.notes?'<br>Uwagi: '+esc(x.notes):''}${dn?'<br>Wydano: '+esc(x.collected)+' '+esc(x.collectedBy):''}<br><span style="opacity:.7">ID ${esc(x.id)}</span></div></div>${dn?'<span class="badge done">Wydana</span>':(()=>{const w=waitDays(x);return `<span class="badge ${w>=7?'old':''}">${w===0?'Dziś':w===1?'Czeka 1 dzień':'Czeka '+w+' dni'}</span>`})()}<div class="acts">${dn?'':`<button class="give" onclick="openCollect('${esc(x.id)}')">Wydaj paczkę + podpis</button>`}<button class="del" title="Usuń paczkę z rejestru" onclick="askDelete(this,'${esc(x.id)}')">🗑</button></div></div>`}).join('');
   if(matched.length>shownLimit){
     const left=matched.length-shownLimit;
     html+=`<button class="light more" onclick="showMore()">Pokaż więcej (pozostało ${left})</button>`;
   }
   listEl.innerHTML=html;
+}
+// Usuwanie: pierwsze kliknięcie uzbraja przycisk na 4 s, drugie usuwa.
+function askDelete(btn,id){
+  if(btn.dataset.armed)return doDelete(btn,id);
+  btn.dataset.armed='1';btn.classList.add('armed');btn.textContent='Usunąć? Kliknij jeszcze raz';
+  setTimeout(()=>{if(btn.isConnected&&!btn.disabled){delete btn.dataset.armed;btn.classList.remove('armed');btn.textContent='🗑';}},4000);
+}
+function doDelete(btn,id){
+  btn.disabled=true;btn.textContent='Usuwam…';
+  const x=ITEMS.find(i=>i.id===id);
+  gs('deleteParcel',{id},PIN).then(r=>{
+    if(r&&r.ver)VER=r.ver;
+    ITEMS=ITEMS.filter(i=>i.id!==id);render();
+    msg('Usunięto: '+(x?x.name+(x.tracking?' · …'+x.tracking:''):'paczka'));
+  }).catch(e=>{msg(e&&e.message||String(e),true);load(true);});
 }
 function openCollect(id){current=ITEMS.find(x=>x.id===id);if(!current)return;document.getElementById('who').textContent=current.name+' · '+current.carrier+(current.tracking?' …'+current.tracking:'');
   const key=normName(current.name),others=ITEMS.filter(x=>x!==current&&x.status!=='Odebrana'&&normName(x.name)===key);
@@ -256,6 +271,8 @@ function parseCode(raw){
   const s=String(raw||'').toUpperCase().replace(/[\s\x1d()]/g,'');
   let m;
   // DPD: kod 1D "%" + kod pocztowy(7) + nr paczki(14, w Polsce kończy się na U) + usługa + kraj
+  // Allegro One: np. ALE000050A21D22
+  if((m=/(?:^|[^A-Z])(ALE[0-9A-F]{8,20})(?:[^0-9A-Z]|$)/.exec(s))||(m=/^(ALE[0-9A-Z]{8,20})$/.exec(s)))return{carrier:'Allegro One',track:m[1],sure:true};
   // Najpierw polski numer DPD: 13 cyfr + "U" (także wewnątrz dłuższego kodu 1D lub 2D)
   if((m=/(\d{13}U)/.exec(s)))return{carrier:'DPD',track:m[1],sure:true};
   if((m=/^%[0-9A-Z]{7}([0-9A-Z]{14})[0-9A-Z]{3,9}$/.exec(s)))return{carrier:'DPD',track:m[1],sure:true};
@@ -269,7 +286,7 @@ function parseCode(raw){
   if(/^\d{10,11}$/.test(s))return{carrier:'DHL',track:s,sure:false}; // DHL albo GLS
   if(/^\d{12}$/.test(s))return{carrier:'FedEx',track:s,sure:false};  // FedEx albo GLS
   const t=s.replace(/^[%*]+/,'');
-  if(/^[0-9A-Z]{8,34}$/.test(t)&&/\d{6}/.test(t))return{carrier:'',track:t,sure:false};
+  if(/^[0-9A-Z]{8,40}$/.test(t)&&(t.match(/\d/g)||[]).length>=4)return{carrier:'',track:t,sure:false};
   return null;
 }
 function last4(track){const d=String(track||'').replace(/\D/g,'');return d.length>=4?d.slice(-4):'';}
@@ -286,7 +303,7 @@ function codesFromText(text){
 }
 function deaccent(s){return String(s||'').replace(/ł/g,'l').replace(/Ł/g,'L').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function normName(s){return deaccent(s).toLowerCase().replace(/[^a-z]+/g,' ').trim();}
-const CARRIER_WORDS=[['InPost',/\bINPOST\b|PACZKOMAT/g],['DPD',/\bDPD\b/g],['DHL',/\bDHL\b/g],['GLS',/\bGLS\b/g],['UPS',/\bUPS\b/g],['FedEx',/\bFEDEX\b/g],['Amazon',/\bAMAZON\b/g],['Poczta Polska',/POCZTA\s*POLSKA|POCZTEX/g],['Orlen Paczka',/ORLEN\s*PACZKA/g]];
+const CARRIER_WORDS=[['InPost',/\bINPOST\b|PACZKOMAT/g],['DPD',/\bDPD\b/g],['DHL',/\bDHL\b/g],['GLS',/\bGLS\b/g],['UPS',/\bUPS\b/g],['FedEx',/\bFEDEX\b/g],['Amazon',/\bAMAZON\b/g],['Poczta Polska',/POCZTA\s*POLSKA|POCZTEX/g],['Orlen Paczka',/ORLEN\s*PACZKA/g],['Allegro One',/ALLEGRO\s*ONE|ONE\s*KURIER/g]];
 function carrierFromText(text){
   const t=deaccent(text).toUpperCase();let best='',bc=0;
   for(const [name,re] of CARRIER_WORDS){const c=(t.match(re)||[]).length;if(c>bc){bc=c;best=name;}}
@@ -466,7 +483,7 @@ async function scanLabel(inp){
 function applyCode(p){
   document.getElementById('carrier').value=p.carrier||'';
   document.getElementById('tracking').value=last4(p.track);
-  setStatus('✔ '+(p.carrier?'<b>'+esc(p.carrier)+'</b>':'Kurier nierozpoznany: wybierz z listy')+' · nr …<b>'+esc(last4(p.track))+'</b>',p.carrier?'':'warn');
+  setStatus('✔ '+(p.carrier?'<b>'+esc(p.carrier)+'</b>':'Kurier nierozpoznany: wybierz z listy')+' · nr …<b>'+esc(last4(p.track))+'</b>'+(p.carrier?'':'<br><span class="muted">Odczytany kod: '+esc(String(p.raw||p.track).slice(0,60))+'</span>'),p.carrier?'':'warn');
   const n=document.getElementById('name');n.focus();
 }
 
@@ -550,12 +567,13 @@ function handleLiveCodes(codes){
   const parsed=codes.map(raw=>({raw,p:parseCode(raw)})).filter(x=>x.p&&last4(x.p.track)).sort((a,b)=>rankCode(b.p)-rankCode(a.p));
   for(const {raw,p} of parsed){
     const n=(L.seen.get(raw)||0)+1;L.seen.set(raw,n);
-    if(p.sure||(n>=3&&Date.now()-L.start>1500)){finishLive(raw,p);return true;}
+    if(p.sure||(n>=2&&Date.now()-L.start>800)){finishLive(raw,p);return true;}
   }
   if(parsed.length)setLiveHint('Widzę kod… trzymaj chwilę');
   return false;
 }
 function finishLive(raw,p){
+  p.raw=raw;
   const L=LIVE;L.stop=true;beep();
   closeLive();
   if(LIVE_MODE==='give')return giveByCode(p);
@@ -601,12 +619,12 @@ function onTrackingKey(e){if(e.key==='Enter'){e.preventDefault();if(trackTimer)c
 
 
 /* ===================== UI: kafelki kurierów i filtr ===================== */
-const CARRIER_COLORS={'InPost':'#ffcd00','DPD':'#dc0032','DHL':'#d40511','GLS':'#061ab1','UPS':'#5a3a1b','FedEx':'#4d148c','Amazon':'#ff9900','Poczta Polska':'#e30613','Orlen Paczka':'#c8102e','Inny':'#9aa5a0'};
+const CARRIER_COLORS={'InPost':'#ffcd00','DPD':'#dc0032','DHL':'#d40511','GLS':'#061ab1','UPS':'#5a3a1b','FedEx':'#4d148c','Amazon':'#ff9900','Poczta Polska':'#e30613','Orlen Paczka':'#c8102e','Allegro One':'#ff5a00','Inny':'#9aa5a0'};
 function carrierColor(c){return CARRIER_COLORS[c]||'#9aa5a0';}
 (function(){
   const sel=document.getElementById('carrier'),box=document.getElementById('carrierChips');
   const names=[...sel.options].map(o=>o.value).filter(Boolean);
-  box.innerHTML=names.map(n=>`<button type="button" data-c="${esc(n)}"><i class="dot" style="--c:${carrierColor(n)}"></i>${esc(n==='Poczta Polska'?'Poczta':n==='Orlen Paczka'?'Orlen':n)}</button>`).join('');
+  box.innerHTML=names.map(n=>`<button type="button" data-c="${esc(n)}"><i class="dot" style="--c:${carrierColor(n)}"></i>${esc(n==='Poczta Polska'?'Poczta':n==='Orlen Paczka'?'Orlen':n==='Allegro One'?'Allegro':n)}</button>`).join('');
   const sync=()=>box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===sel.value));
   const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
   Object.defineProperty(sel,'value',{get(){return d.get.call(this)},set(v){d.set.call(this,v);sync();},configurable:true});
